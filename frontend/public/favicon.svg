@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="tileGrad" x1="32" y1="0" x2="32" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2C303B" />
+      <stop offset="100%" stop-color="#1A1D24" />
+    </linearGradient>
+    <linearGradient id="goldBorderGrad" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F1DB9A" />
+      <stop offset="50%" stop-color="#C6A453" />
+      <stop offset="100%" stop-color="#8F6F2B" />
+    </linearGradient>
+    <linearGradient id="goldMetalGrad" x1="22" y1="16" x2="42" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5E1A4" />
+      <stop offset="50%" stop-color="#C9A755" />
+      <stop offset="100%" stop-color="#96752E" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Charcoal Tile + Gold Hairline Border -->
+  <rect x="1" y="1" width="62" height="62" rx="14" fill="url(#tileGrad)" stroke="url(#goldBorderGrad)" stroke-width="1.2" />
+  <!-- Subtle Top Inner Sheen -->
+  <path d="M15 2.5H49C55.9 2.5 61.5 8.1 61.5 15" stroke="rgba(255,255,255,0.08)" stroke-width="1.2" stroke-linecap="round" />
+
+  <!-- Heraldic Shield Outline -->
+  <path
+    d="M32 10.5L50 17.5V31.5C50 42.6 42.1 51.3 32 54.5C21.9 51.3 14 42.6 14 31.5V17.5L32 10.5Z"
+    stroke="#F8F7F2"
+    stroke-width="2.4"
+    stroke-linejoin="round"
+  />
+  <!-- Subtle Gold Inner Shield Accent -->
+  <path
+    d="M32 13.5L47.2 19.4V31.3C47.2 40.9 40.5 48.5 32 51.4C23.5 48.5 16.8 40.9 16.8 31.3V19.4L32 13.5Z"
+    stroke="#C6A453"
+    stroke-width="0.9"
+    stroke-opacity="0.45"
+    stroke-linejoin="round"
+  />
+
+  <!-- Precision Balance Scale: Gold Pillar, Stepped Pedestal Base & Fulcrum Finial -->
+  <rect x="30.5" y="21" width="3" height="21" rx="1" fill="url(#goldMetalGrad)" />
+  <rect x="26" y="41.5" width="12" height="2.2" rx="1" fill="url(#goldMetalGrad)" />
+  <rect x="23.5" y="43.8" width="17" height="2.4" rx="1.2" fill="url(#goldMetalGrad)" />
+  <polygon points="32,16.8 34.4,19.8 32,22.8 29.6,19.8" fill="url(#goldMetalGrad)" />
+
+  <!-- Horizontal Balance Beam -->
+  <line x1="19.5" y1="24.5" x2="44.5" y2="24.5" stroke="#F5EFE0" stroke-width="2.2" stroke-linecap="round" />
+  <circle cx="19.5" cy="24.5" r="1.5" fill="#F1DB9A" />
+  <circle cx="44.5" cy="24.5" r="1.5" fill="#F1DB9A" />
+
+  <!-- Left Suspended Triangular Pan -->
+  <path d="M19.5 24.5L15.8 34.5H23.2L19.5 24.5Z" stroke="#F5EFE0" stroke-width="1.5" stroke-linejoin="round" />
+  <line x1="15.3" y1="34.8" x2="23.7" y2="34.8" stroke="url(#goldMetalGrad)" stroke-width="2" stroke-linecap="round" />
+
+  <!-- Right Suspended Triangular Pan -->
+  <path d="M44.5 24.5L40.8 34.5H48.2L44.5 24.5Z" stroke="#F5EFE0" stroke-width="1.5" stroke-linejoin="round" />
+  <line x1="40.3" y1="34.8" x2="48.7" y2="34.8" stroke="url(#goldMetalGrad)" stroke-width="2" stroke-linecap="round" />
+</svg>
