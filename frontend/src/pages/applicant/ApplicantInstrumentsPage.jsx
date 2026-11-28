@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Plus, Edit3, Send, Cpu, X } from 'lucide-react';
+import { Plus, Edit3, Send, Cpu, X, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
   createInstrument,
   createVerificationRequest,
+  getMyCertificates,
   getMyInstruments,
   updateInstrument,
 } from '../../api/applicantApi';
@@ -21,6 +22,7 @@ const EMPTY_INSTRUMENT = {
 
 export default function ApplicantInstrumentsPage() {
   const [instruments, setInstruments] = useState([]);
+  const [certificates, setCertificates] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const [formModalOpen, setFormModalOpen] = useState(false);
@@ -35,8 +37,9 @@ export default function ApplicantInstrumentsPage() {
 
   const loadInstruments = async () => {
     try {
-      const data = await getMyInstruments();
-      setInstruments(data);
+      const [instData, certData] = await Promise.all([getMyInstruments(), getMyCertificates()]);
+      setInstruments(instData);
+      setCertificates(certData);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to load instruments');
     } finally {
@@ -141,58 +144,79 @@ export default function ApplicantInstrumentsPage() {
         </div>
       ) : (
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {instruments.map((inst) => (
-            <div key={inst.id} className="civic-card p-6 flex flex-col justify-between gap-4">
-              <div>
-                <span className="inline-block rounded-md border border-[#E5E4DF] bg-[#F7F6F2] px-2 py-0.5 font-mono text-xs text-[#5C606A]">
-                  {inst.serialNumber}
-                </span>
-                <h2 className="mt-2 text-lg font-semibold text-[#1C1E24]">{inst.instrumentName}</h2>
+          {instruments.map((inst) => {
+            const activeCert = certificates.find(
+              (c) => c.instrumentId === inst.id && c.status === 'ACTIVE'
+            );
+            let hasValidActiveCertMoreThan30Days = false;
+            if (activeCert?.expiryDate) {
+              const exp = new Date(activeCert.expiryDate + 'T00:00:00');
+              const threshold = new Date();
+              threshold.setHours(0, 0, 0, 0);
+              threshold.setDate(threshold.getDate() + 30);
+              hasValidActiveCertMoreThan30Days = exp > threshold;
+            }
 
-                <dl className="mt-4 space-y-1.5 text-xs">
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-[#7A7E87]">Category</dt>
-                    <dd className="text-[#1C1E24] font-medium">{inst.category || '—'}</dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-[#7A7E87]">Make / Model</dt>
-                    <dd className="text-[#1C1E24] font-medium">
-                      {[inst.manufacturer, inst.model].filter(Boolean).join(' / ') || '—'}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-[#7A7E87]">Range</dt>
-                    <dd className="text-[#1C1E24] font-medium">{inst.measurementRange || '—'}</dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-[#7A7E87]">Location</dt>
-                    <dd className="text-[#1C1E24] font-medium">{inst.location || '—'}</dd>
-                  </div>
-                </dl>
-              </div>
+            return (
+              <div key={inst.id} className="civic-card p-6 flex flex-col justify-between gap-4">
+                <div>
+                  <span className="inline-block rounded-md border border-[#E5E4DF] bg-[#F7F6F2] px-2 py-0.5 font-mono text-xs text-[#5C606A]">
+                    {inst.serialNumber}
+                  </span>
+                  <h2 className="mt-2 text-lg font-semibold text-[#1C1E24]">{inst.instrumentName}</h2>
 
-              <div className="flex items-center gap-2.5 pt-3 border-t border-[#EFECE6]">
-                <button
-                  onClick={() => openEditModal(inst)}
-                  className="btn-secondary inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer"
-                >
-                  <Edit3 className="h-3.5 w-3.5" />
-                  <span>Edit</span>
-                </button>
-                <button
-                  onClick={() => {
-                    setReqModalInstrument(inst);
-                    setReqType('NEW');
-                    setReqNotes('');
-                  }}
-                  className="btn-primary flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  <span>Request verification</span>
-                </button>
+                  <dl className="mt-4 space-y-1.5 text-xs">
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-[#7A7E87]">Category</dt>
+                      <dd className="text-[#1C1E24] font-medium">{inst.category || '—'}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-[#7A7E87]">Make / Model</dt>
+                      <dd className="text-[#1C1E24] font-medium">
+                        {[inst.manufacturer, inst.model].filter(Boolean).join(' / ') || '—'}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-[#7A7E87]">Range</dt>
+                      <dd className="text-[#1C1E24] font-medium">{inst.measurementRange || '—'}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-[#7A7E87]">Location</dt>
+                      <dd className="text-[#1C1E24] font-medium">{inst.location || '—'}</dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <div className="flex items-center gap-2.5 pt-3 border-t border-[#EFECE6]">
+                  <button
+                    onClick={() => openEditModal(inst)}
+                    className="btn-secondary inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                    <span>Edit</span>
+                  </button>
+                  {hasValidActiveCertMoreThan30Days ? (
+                    <span className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#E7F6EC] px-3 py-2 text-xs font-semibold text-[#157347]">
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      <span>Active Certificate Valid</span>
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setReqModalInstrument(inst);
+                        setReqType(activeCert ? 'RENEWAL' : 'NEW');
+                        setReqNotes('');
+                      }}
+                      className="btn-primary flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      <span>Request verification</span>
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

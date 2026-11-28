@@ -33,5 +33,13 @@ public interface CertificateRepository extends JpaRepository<Certificate, Long> 
 
     Optional<Certificate> findTopByInstrumentSerialNumberOrderByCreatedAtDesc(String serialNumber);
 
+    Optional<Certificate> findByCertificateNumberIgnoreCase(String certificateNumber);
+
+    boolean existsByInstrumentIdAndStatus(Long instrumentId, CertificateStatus status);
+
+    Optional<Certificate> findTopByInstrumentIdAndStatusOrderByIdDesc(Long instrumentId, CertificateStatus status);
+
+    Optional<Certificate> findTopByInstrumentSerialNumberIgnoreCaseOrderByIdDesc(String serialNumber);
+
     List<Certificate> findByStatusAndExpiryDateBefore(CertificateStatus status, LocalDate date);
 }

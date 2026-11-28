@@ -27,21 +27,27 @@ public class VerificationService {
 
     @Transactional
     public VerificationResponse verifyByCertificateNumber(String certNo) {
-        Certificate cert = certificateRepository.findByCertificateNumber(certNo)
+        String normalized = certNo == null ? "" : certNo.trim().toUpperCase();
+        normalized = normalized.replaceAll("^CERT-(\\d{4})(\\d{6})$", "CERT-$1-$2");
+
+        Certificate cert = certificateRepository.findByCertificateNumberIgnoreCase(normalized)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Certificate not found: " + certNo));
-        return buildVerificationResponse(cert);
+        return buildVerificationResponse(cert, false);
     }
 
     @Transactional
     public VerificationResponse verifyBySerialNumber(String serialNumber) {
-        Certificate cert = certificateRepository.findTopByInstrumentSerialNumberOrderByCreatedAtDesc(serialNumber)
+        String normalizedSerial = serialNumber == null ? "" : serialNumber.trim();
+
+        Certificate cert = certificateRepository
+                .findTopByInstrumentSerialNumberIgnoreCaseOrderByIdDesc(normalizedSerial)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "No certificate found for instrument serial number: " + serialNumber));
-        return buildVerificationResponse(cert);
+        return buildVerificationResponse(cert, true);
     }
 
-    private VerificationResponse buildVerificationResponse(Certificate cert) {
+    private VerificationResponse buildVerificationResponse(Certificate cert, boolean maskCertNumber) {
         // Live expiry check
         if (cert.getStatus() == CertificateStatus.ACTIVE && cert.getExpiryDate().isBefore(LocalDate.now())) {
             cert.setStatus(CertificateStatus.EXPIRED);
@@ -51,7 +57,8 @@ public class VerificationService {
         Instrument inst = cert.getInstrument();
         User owner = inst.getApplicant();
 
-        boolean integrityVerified = hashUtil.verifyCertificateHash(
+        // Always compute integrity using the real DB certificate number
+        boolean integrityVerified = hashUtil.verifyHash(
                 cert.getCertificateNumber(),
                 inst.getSerialNumber(),
                 cert.getIssueDate(),
@@ -59,9 +66,13 @@ public class VerificationService {
                 cert.getVerificationHash()
         );
 
+        String displayCertNo = maskCertNumber
+                ? maskCertificateNumber(cert.getCertificateNumber())
+                : cert.getCertificateNumber();
+
         VerificationResponse.VerificationResponseBuilder builder = VerificationResponse.builder()
                 .integrityVerified(integrityVerified)
-                .certificateNumber(cert.getCertificateNumber())
+                .certificateNumber(displayCertNo)
                 .status(cert.getStatus())
                 .revocationReason(cert.getRevocationReason())
                 .issueDate(cert.getIssueDate())
@@ -94,5 +105,18 @@ public class VerificationService {
         }
 
         return builder.build();
+    }
+
+    private String maskCertificateNumber(String certNo) {
+        if (certNo == null || certNo.length() <= 4) {
+            return "CERT-****";
+        }
+        int lastDash = certNo.lastIndexOf('-');
+        String lastTwo = certNo.substring(certNo.length() - 2);
+        if (lastDash > 0) {
+            String prefix = certNo.substring(0, lastDash + 1);
+            return prefix + "****" + lastTwo;
+        }
+        return "CERT-****" + lastTwo;
     }
 }

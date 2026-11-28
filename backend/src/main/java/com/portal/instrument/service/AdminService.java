@@ -9,6 +9,7 @@ import com.portal.instrument.entity.*;
 import com.portal.instrument.enums.CertificateStatus;
 import com.portal.instrument.enums.InspectionResult;
 import com.portal.instrument.enums.RequestStatus;
+import com.portal.instrument.enums.RequestType;
 import com.portal.instrument.repository.*;
 import com.portal.instrument.util.HashUtil;
 import lombok.RequiredArgsConstructor;
@@ -170,6 +171,18 @@ public class AdminService {
         reportRepository.save(report);
 
         if (passed) {
+            certificateRepository.findTopByInstrumentIdAndStatusOrderByIdDesc(
+                    vr.getInstrument().getId(), CertificateStatus.ACTIVE).ifPresent(existingActive -> {
+                if (vr.getRequestType() == RequestType.NEW) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                            "Duplicate active certificate prevented for this instrument.");
+                }
+                if (vr.getRequestType() == RequestType.RENEWAL) {
+                    existingActive.setStatus(CertificateStatus.EXPIRED);
+                    certificateRepository.save(existingActive);
+                }
+            });
+
             vr.setStatus(RequestStatus.APPROVED);
             requestRepository.save(vr);
 
@@ -177,7 +190,7 @@ public class AdminService {
             LocalDate issueDate = LocalDate.now();
             LocalDate expiryDate = issueDate.plusMonths(validityMonths);
             String certNo = generateNextCertificateNumber();
-            String verificationHash = hashUtil.computeCertificateHash(
+            String verificationHash = hashUtil.generateHash(
                     certNo, vr.getInstrument().getSerialNumber(), issueDate, expiryDate);
 
             Certificate cert = Certificate.builder()

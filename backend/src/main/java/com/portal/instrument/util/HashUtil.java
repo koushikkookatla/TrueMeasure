@@ -14,21 +14,30 @@ public class HashUtil {
     @Value("${app.cert.hash-secret}")
     private String hashSecret;
 
-    public String computeCertificateHash(String certNo, String serialNo, LocalDate issueDate, LocalDate expiryDate) {
+    public String generateHash(String certNo, String serialNo, LocalDate issueDate, LocalDate expiryDate) {
         String payload = certNo + "|" + serialNo + "|" + issueDate + "|" + expiryDate + "|" + hashSecret;
         return sha256Hex(payload);
     }
 
-    public boolean verifyCertificateHash(String certNo, String serialNo, LocalDate issueDate,
-                                         LocalDate expiryDate, String expectedHash) {
+    public boolean verifyHash(String certNo, String serialNo, LocalDate issueDate,
+                              LocalDate expiryDate, String expectedHash) {
         if (expectedHash == null || expectedHash.isBlank()) {
             return false;
         }
-        String computed = computeCertificateHash(certNo, serialNo, issueDate, expiryDate);
+        String computed = generateHash(certNo, serialNo, issueDate, expiryDate);
         return MessageDigest.isEqual(
                 computed.getBytes(StandardCharsets.UTF_8),
                 expectedHash.getBytes(StandardCharsets.UTF_8)
         );
+    }
+
+    public String computeCertificateHash(String certNo, String serialNo, LocalDate issueDate, LocalDate expiryDate) {
+        return generateHash(certNo, serialNo, issueDate, expiryDate);
+    }
+
+    public boolean verifyCertificateHash(String certNo, String serialNo, LocalDate issueDate,
+                                         LocalDate expiryDate, String expectedHash) {
+        return verifyHash(certNo, serialNo, issueDate, expiryDate, expectedHash);
     }
 
     private String sha256Hex(String input) {

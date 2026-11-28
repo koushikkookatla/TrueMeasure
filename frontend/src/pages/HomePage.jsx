@@ -46,7 +46,7 @@ export default function HomePage() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Enter Certificate No. (e.g. CERT-2026-000001)"
+                placeholder="e.g. CERT-YYYY-XXXXXX"
                 className="flex-1 rounded-lg bg-white px-4 py-2.5 text-sm text-[#1C1E24] placeholder-[#7A7E87] focus:outline-none"
               />
               <button
@@ -56,25 +56,6 @@ export default function HomePage() {
                 Verify now
               </button>
             </form>
-
-            {/* Demo Quick Chips */}
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-[#9CA3AF]">
-              <span>Quick test:</span>
-              <button
-                type="button"
-                onClick={() => navigate('/verify/CERT-2026-000001')}
-                className="rounded-full border border-[#157347]/50 bg-[#E7F6EC]/10 px-3 py-1 font-mono text-[#86EFAC] hover:bg-[#E7F6EC]/20 transition cursor-pointer"
-              >
-                CERT-2026-000001 (Active)
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('/verify/CERT-2026-000002')}
-                className="rounded-full border border-[#B91C1C]/50 bg-[#FCEAEA]/10 px-3 py-1 font-mono text-[#FCA5A5] hover:bg-[#FCEAEA]/20 transition cursor-pointer"
-              >
-                CERT-2026-000002 (Revoked)
-              </button>
-            </div>
           </div>
         </section>
 

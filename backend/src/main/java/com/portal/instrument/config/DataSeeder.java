@@ -170,7 +170,7 @@ public class DataSeeder implements CommandLineRunner {
                                 .issueDate(issue1)
                                 .expiryDate(expiry1)
                                 .status(CertificateStatus.ACTIVE)
-                                .verificationHash(hashUtil.computeCertificateHash(certNo1, balance.getSerialNumber(),
+                                .verificationHash(hashUtil.generateHash(certNo1, balance.getSerialNumber(),
                                                 issue1, expiry1))
                                 .build());
 
@@ -263,7 +263,7 @@ public class DataSeeder implements CommandLineRunner {
                                 .expiryDate(expiry2)
                                 .status(CertificateStatus.REVOKED)
                                 .revocationReason("Calibration seal broken during surprise audit")
-                                .verificationHash(hashUtil.computeCertificateHash(certNo2, flowMeter.getSerialNumber(),
+                                .verificationHash(hashUtil.generateHash(certNo2, flowMeter.getSerialNumber(),
                                                 issue2, expiry2))
                                 .build());
 

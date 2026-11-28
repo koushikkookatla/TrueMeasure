@@ -6,7 +6,9 @@ import com.portal.instrument.dto.response.CertificateResponse;
 import com.portal.instrument.dto.response.InstrumentResponse;
 import com.portal.instrument.dto.response.VerificationRequestResponse;
 import com.portal.instrument.entity.*;
+import com.portal.instrument.enums.CertificateStatus;
 import com.portal.instrument.enums.RequestStatus;
+import com.portal.instrument.enums.RequestType;
 import com.portal.instrument.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -14,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -115,6 +118,21 @@ public class ApplicantService {
         if (duplicate) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "This instrument already has an active PENDING or UNDER_INSPECTION request");
+        }
+
+        if (req.getRequestType() == RequestType.NEW) {
+            if (certificateRepository.existsByInstrumentIdAndStatus(req.getInstrumentId(), CertificateStatus.ACTIVE)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Duplicate certification blocked: this instrument already has an ACTIVE valid certificate.");
+            }
+        } else if (req.getRequestType() == RequestType.RENEWAL) {
+            certificateRepository.findTopByInstrumentIdAndStatusOrderByIdDesc(
+                    req.getInstrumentId(), CertificateStatus.ACTIVE).ifPresent(activeCert -> {
+                if (activeCert.getExpiryDate().isAfter(LocalDate.now().plusDays(30))) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                            "Instrument already holds a valid active certificate. Renewal is only permitted when revoked, expired, or within 30 days of expiry.");
+                }
+            });
         }
 
         VerificationRequest vr = VerificationRequest.builder()

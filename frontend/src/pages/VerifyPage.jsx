@@ -49,8 +49,16 @@ export default function VerifyPage() {
   const [reportOpen, setReportOpen] = useState(false);
   const [reportText, setReportText] = useState('');
 
+  const maskCertDisplay = (certNo) => {
+    if (!certNo) return 'CERT-****';
+    if (certNo.includes('****')) return certNo;
+    const last4 = certNo.slice(-4);
+    return `CERT-****-${last4}`;
+  };
+
   const saveRecentCheck = (data) => {
-    if (!data?.certificateNumber) return;
+    if (role !== 'USER' || !data?.certificateNumber) return;
+    if (data.certificateNumber.includes('****')) return;
     setRecentChecks((prev) => {
       const entry = {
         certificateNumber: data.certificateNumber,
@@ -84,11 +92,7 @@ export default function VerifyPage() {
           ? await verifyBySerialNumber(trimmed)
           : await verifyByCertificateNumber(trimmed);
       saveRecentCheck(data);
-      if (searchMode === 'SERIAL' && data?.certificateNumber) {
-        navigate(`/verify/${encodeURIComponent(data.certificateNumber)}`, { replace: true });
-      } else {
-        setResult(data);
-      }
+      setResult(data);
     } catch (err) {
       setErrorMsg(err.response?.data?.message || 'No matching certificate found.');
     } finally {
@@ -210,24 +214,42 @@ export default function VerifyPage() {
     return (
       <div className="min-h-screen flex flex-col justify-between bg-[#F7F6F2]">
         <div>
-          {/* Slim Authority Receipt Header */}
-          <div className="bg-[#23262E] text-white border-b-2 border-[#B89D5A]">
-            <div className="mx-auto flex h-12 max-w-lg items-center justify-between px-4">
-              <Link to="/">
-                <BrandLogo variant="light" size="sm" showSubtitle={false} />
-              </Link>
-              <Link
-                to="/verify"
-                onClick={() => {
-                  setResult(null);
-                  setQuery('');
-                }}
-                className="text-xs font-medium text-[#D1D5DB] hover:text-white transition"
-              >
-                Verify another
-              </Link>
+          {/* Slim Authority Receipt Header (only when Navbar is hidden on /verify/:certNo) */}
+          {urlCertNo ? (
+            <div className="bg-[#23262E] text-white border-b-2 border-[#B89D5A]">
+              <div className="mx-auto flex h-12 max-w-lg items-center justify-between px-4">
+                <Link to="/">
+                  <BrandLogo variant="light" size="sm" showSubtitle={false} />
+                </Link>
+                <Link
+                  to="/verify"
+                  onClick={() => {
+                    setResult(null);
+                    setQuery('');
+                  }}
+                  className="text-xs font-medium text-[#D1D5DB] hover:text-white transition"
+                >
+                  Verify another
+                </Link>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="bg-white border-b border-[#E5E4DF] py-2.5 px-4">
+              <div className="mx-auto max-w-lg flex items-center justify-between">
+                <span className="text-xs font-medium text-[#5C606A]">Serial lookup result</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResult(null);
+                    setQuery('');
+                  }}
+                  className="text-xs font-semibold text-[#1D5BB3] hover:underline cursor-pointer"
+                >
+                  &larr; Verify another
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Full-Bleed Edge-to-Edge Status Banner (No Gap) */}
           {result.status === 'ACTIVE' && (
@@ -486,7 +508,7 @@ export default function VerifyPage() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={mode === 'CERT' ? 'CERT-2026-000001' : 'SN-BAL-2026-01'}
+                placeholder={mode === 'CERT' ? 'e.g. CERT-YYYY-XXXXXX' : 'e.g. SN-XXX-YYYY-XX'}
                 className="civic-input flex-1 rounded-lg px-3.5 py-2.5 text-sm"
               />
               <button
@@ -498,33 +520,6 @@ export default function VerifyPage() {
               </button>
             </div>
           </form>
-
-          <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#7A7E87]">
-            <span>Try:</span>
-            <button
-              type="button"
-              onClick={() => navigate('/verify/CERT-2026-000001')}
-              className="font-medium text-[#157347] hover:underline cursor-pointer"
-            >
-              CERT-2026-000001 (Active)
-            </button>
-            <span>&middot;</span>
-            <button
-              type="button"
-              onClick={() => navigate('/verify/CERT-2026-000002')}
-              className="font-medium text-[#B91C1C] hover:underline cursor-pointer"
-            >
-              CERT-2026-000002 (Revoked)
-            </button>
-            <span>&middot;</span>
-            <button
-              type="button"
-              onClick={() => runVerification('SERIAL', 'SN-BAL-2026-01')}
-              className="font-medium text-[#1D5BB3] hover:underline cursor-pointer"
-            >
-              SN-BAL-2026-01
-            </button>
-          </div>
         </div>
 
         {loading && <LoadingSpinner label="Verifying certificate..." />}
@@ -535,8 +530,8 @@ export default function VerifyPage() {
           </div>
         )}
 
-        {/* Recent Verifications Workspace Card */}
-        {recentChecks.length > 0 && (
+        {/* Recent Verifications Workspace Card (Authenticated USER auditors only, masked cert numbers) */}
+        {role === 'USER' && recentChecks.length > 0 && (
           <div className="civic-card overflow-hidden">
             <div className="flex items-center justify-between border-b border-[#E5E4DF] px-6 py-3.5">
               <h2 className="text-sm font-semibold text-[#1C1E24]">Recent Verifications</h2>
@@ -551,7 +546,7 @@ export default function VerifyPage() {
                 >
                   <div className="min-w-0">
                     <p className="font-mono text-xs font-bold text-[#1C1E24]">
-                      {item.certificateNumber}
+                      {maskCertDisplay(item.certificateNumber)}
                     </p>
                     <p className="text-xs text-[#5C606A] truncate">
                       {item.instrumentName} &middot; {item.serialNumber}
